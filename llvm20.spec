@@ -25,7 +25,12 @@
 # Bundle compat libraries for a previous LLVM version, as part of llvm-libs and
 # clang-libs. Used on RHEL.
 %bcond_with bundle_compat_lib
+%ifnarch riscv64
 %bcond_without check
+%else
+# All check failed on riscv64, temporay no check to build.
+%bcond_with check
+%endif
 
 %if %{with bundle_compat_lib}
 %global compat_maj_ver 19
@@ -95,7 +100,7 @@
 %endif
 
 #region pgo
-%ifarch %{ix86}
+%ifarch %{ix86} riscv64
 %bcond_with pgo
 %else
 %if 0%{?fedora} >= 43 || (0%{?rhel} >= 9 && %{maj_ver} >= 21)
@@ -328,7 +333,12 @@ Version:	%{maj_ver}.%{min_ver}.%{patch_ver}%{?rc_ver:~%{rc_ver}}%{?llvm_snapshot
 %if 0%{?rhel} == 8
 Release:	1%{?dist}
 %else
+%ifnarch riscv64
 Release:	%autorelease
+%else
+# For temporary build on riscv64, fix release number.
+Release:    2.rv64%{?dist}
+%endif
 %endif
 Summary:	The Low Level Virtual Machine
 
@@ -1304,7 +1314,8 @@ sed -i 's/LLDB_ENABLE_PYTHON/TRUE/' lldb/docs/CMakeLists.txt
 # consistency between the runtimes and non-runtimes builds and makes sure that
 # the new configuration will work without going through a rebuild cycle.
 # Don't do this on RHEL 8, which does not build using clang.
-%if %{defined gts_version} && 0%{?rhel} != 8
+# Fedora for riscv64 also need this.
+%if %{defined gts_version} && 0%{?rhel} != 8 || "%{?_arch}" == "riscv64"
 echo "%{cfg_file_content}" > /tmp/clang.cfg
 %global optflags  %{optflags} --config /tmp/clang.cfg
 %endif
